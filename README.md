@@ -1,4 +1,10 @@
-# PushAwake for HyperOS 4
+# PushAwake Fork for HyperOS 4
+
+这是 [PushAwake 1.2.0](https://github.com/VirgoooooX/HyperOS4-PushAwake/tree/v1.2.0) 的独立分支。参考 [HyperGreeze 的广播投递逻辑](https://github.com/iamqwert/HyperGreeze/blob/805beeadefb6502d8ecb67c7ab39a5605b88e449/HyperGreeze/src/main/java/io/github/iamqwert/hypergreeze/AmsHooks.kt#L120-L146)，新增逐应用的「强停后仍接收 FCM」开关。
+
+如果 Google Play 服务记录已收到消息，随后出现 `Failed to broadcast to stopped app`，可以尝试此选项。在「应用」页先打开目标的「唤醒」，再点应用名称进入「应用信息」开启。即时投递可独立选择。关闭唤醒会同时清除该应用的两项附加授权。
+
+**默认关闭。** 系统清理和用户手动强停都可能使应用进入停止状态。开启后，即使手动强停，来自 Google Play 服务的定向 FCM 广播也可能唤醒该应用。想让应用保持停止，请先关闭此开关。此选项只影响后续广播，不能保证补发已丢失的消息。未注册 FCM、账号离线、应用内静音和通知权限问题仍需分别排查。
 
 **专为小米 HyperOS 4 打造的 Google FCM 全链路推送修复与即时投递优化模块：首先解决系统限制导致的推送连接异常、消息无法正常接收和应用无法唤醒问题，再进一步减少锁屏、休眠期间的消息投递延迟。**
 
@@ -8,7 +14,7 @@ PushAwake 是一个面向 HyperOS 4 / Android 17 的 LSPosed 模块，适用于�
 
 > **网络前提：本项目不提供任何代理、VPN、节点或网络加速服务。使用前请确保手机能够正常连接 Google FCM 推送服务（直连或自行配置代理）。PushAwake 优化系统侧的 FCM 连接保护、应用唤醒及消息投递，不能让原本无法访问 Google 的网络变得可用。**
 
-[下载最新正式版 APK](https://github.com/VirgoooooX/HyperOS4-PushAwake/releases/latest)
+本分支使用独立包名，可与[上游版本](https://github.com/VirgoooooX/HyperOS4-PushAwake/releases/latest)共存。务必只启用一个同类模块。配置各自独立，切换后需重新选择应用。
 
 ## 你的手机是否遇到过这些问题？
 
@@ -48,10 +54,10 @@ PushAwake 是一个面向 HyperOS 4 / Android 17 的 LSPosed 模块，适用于�
 
 - 本模块仅针对 Google FCM 推送链路，并不能修复所有应用的通知问题。应用自身仍需具备通知权限及正常的消息处理能力。
 - 手机必须能够正常访问 Google FCM 服务；如当前网络无法访问，请自行解决网络连接问题。本模块不提供代理服务。
-- 不绕过用户主动强行停止应用的操作，不绕过勿扰模式，不保证所有通知都能零延迟到达。
+- 保留系统勿扰模式。只有明确开启「强停后仍接收 FCM」的应用才会获得停止状态下的额外投递许可。
 - 设备级云端即时投递可能增加流量和待机功耗，建议按需开启。
 
-当前版本：**1.2.0**（Build 4）。内置三个已审计 GMS 版本的 Queue / MCS 完整映射，独立显示适配状态；保留应用内更新。正式包 Hook 挂载、锁屏投递及长期待机表现仍需分别验证。
+当前分支版本为 **1.2.0-fork.1**（Build 5）。保留上游的三组 Queue / MCS 映射。模块加载、锁屏投递和长期待机表现需分别验证。
 
 ## 技术功能
 
@@ -64,13 +70,13 @@ PushAwake 是一个面向 HyperOS 4 / Android 17 的 LSPosed 模块，适用于�
 | DexKit 自动适配 | Queue 与 MCS 独立验证，身份或结构未知时安全回退 |
 | Night Freeze | 支持跟随系统、自定义时段及禁用夜间额外冻结 |
 
-即时投递名单必须是 Wake 名单的子集。不修改消息正文、优先级或 TTL，不永久关闭 Android Doze，不强制启动用户已 force-stop 的应用，不绕过勿扰。MCS 是设备级功能，可能增加流量与待机功耗，不能保证外部网络始终可用。
+即时投递与强停后接收的名单分别是唤醒名单的子集。仅当调用进程属于 GMS、Binder UID 与进程记录一致、动作为 `com.google.android.c2dm.intent.RECEIVE` 且明确指定获准的目标包时，才补上 `FLAG_INCLUDE_STOPPED_PACKAGES`。不会修改消息正文、优先级、TTL 或全局 Doze 设置。MCS 是设备级功能，可能增加流量与待机功耗。
 
 ## 安装与使用
 
 1. 使用兼容 LibXposed API 102 的 LSPosed 环境安装模块。
 2. 禁用其他重叠的 FCM 修复模块。若从旧实验包 com.local.hyperfcm 迁移，先禁用旧模块。
-3. 启用 PushAwake（io.github.virgooooox.pushawake），确认作用域包含系统框架、com.miui.powerkeeper、com.google.android.gms。
+3. 启用 PushAwake Fork（`io.github.jiajiaxd.pushawake`），确认作用域包含系统框架、com.miui.powerkeeper、com.google.android.gms。
 4. 正常重启手机，打开管理界面，重新配置应用名单、Night Freeze 及 MCS 开关。
 5. 使用运行状态检测确认挂载；先测试实际通知，再决定长期设置。
 
@@ -92,7 +98,7 @@ Queue（本地队列）和 MCS（云端休眠状态）独立识别、校验与�
 
 ## 应用内更新
 
-打开「关于」即可检查 GitHub 正式 Release、阅读更新说明及下载安装。自动检查默认开启，约每 24 小时尝试一次；自动 Root 安装默认关闭，需主动开启。更新仅接受项目正式签名、正确包名、更高版本及 SHA-256 校验通过的 APK；不会自动重启设备。Root 安装失败时可打开 GitHub Release 手动安装。检查需要访问 GitHub，不影响 FCM 修复。
+本分支关闭上游的应用内更新。后续覆盖安装需要相同包名和签名。如需回到原版，请先在 LSPosed 停用本分支，启用原版并重启。
 
 ## 推荐搭配：AutoVPN
 

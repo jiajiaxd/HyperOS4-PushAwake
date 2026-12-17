@@ -12,7 +12,7 @@ final class RuntimeStatusReader {
         "grep -m 1 'Is client connected:' | sed 's/.*Is client connected: *//'; printf '\\n'; "+
         "f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -n 1); "+
         "if [ -z \"$f\" ] || [ ! -r \"$f\" ]; then exit 4; fi; "+
-        "grep -F '[io.github.virgooooox.pushawake,' \"$f\" | grep -F '[PUSHAWAKE_STATUS]' | tail -n 250; exit 0";
+        "grep -F '["+BuildConfig.APPLICATION_ID+",' \"$f\" | grep -F '[PUSHAWAKE_STATUS]' | tail -n 250; exit 0";
     static RuntimeStatus read(int version)throws Exception{
         Process p=new ProcessBuilder("su","-c",SCRIPT).redirectErrorStream(true).start();
         List<String> lines=Collections.synchronizedList(new ArrayList<>());

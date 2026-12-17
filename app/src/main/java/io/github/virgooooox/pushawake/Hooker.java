@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Derived from XakumX/FCM-Fix-for-HyperOS4 (8950401), originally adapted from
 // Howard20181/HyperOS_FCM_Live. Modified for PushAwake, December 2026.
+// Opt-in stopped-package delivery adapted from iamqwert/HyperGreeze (805beead), GPL-3.0.
 
 package io.github.virgooooox.pushawake;
 
@@ -47,7 +48,7 @@ import io.github.libxposed.api.XposedModule;
  *   <li><b>黑白名单</b>:{@code ListAppsManager} static 黑名单移除 GMS、白名单放行,
  *       {@code AwareResourceControl} 断网黑名单移除 GMS,{@code ProcessPolicy} 白名单补 GMS;</li>
  *   <li><b>唤醒目标</b>:{@code checkApplicationAutoStart} / {@code isAllowStartService}
- *       放行 GMS 广播与 FCM 服务启动,AMS 广播为目标应用加临时电量豁免（不强制启动已停止应用）。</li>
+ *       放行 GMS 广播与 FCM 服务启动，按应用选择是否向已停止的包投递。</li>
  * </ul>
  *
  * <p>所有方法查找带"候选名 + 参数弹性匹配 + 逐块 try/catch"回退(见 {@link Utils}),
@@ -89,9 +90,9 @@ public class Hooker extends XposedModule {
             "com.google.android.gcm.DISCONNECTED",
             "com.google.android.gcm.CONNECTED",
             "com.google.android.gms.gcm.HEARTBEAT_ALARM");
-    private static final String ACTION_REMOTE_INTENT = "com.google.android.c2dm.intent.RECEIVE";
+    private static final String ACTION_REMOTE_INTENT = Policy.RECEIVE;
     private static final String ACTION_MESSAGING_EVENT = "com.google.firebase.MESSAGING_EVENT";
-    private static final String GMS_PACKAGE_NAME = "com.google.android.gms";
+    private static final String GMS_PACKAGE_NAME = Policy.GMS;
     private static final String GMS_PERSISTENT_PROCESS_NAME = "com.google.android.gms.persistent";
 
     /** 热重载用:本次安装的 hook id 集合。 */
@@ -1309,10 +1310,10 @@ public class Hooker extends XposedModule {
                 @Override public void onReceive(Context c,Intent i){
                     if(!Intent.ACTION_PACKAGE_REPLACED.equals(i.getAction())||i.getData()==null||!GMS_PACKAGE_NAME.equals(i.getData().getSchemeSpecificPart()))return;
                     try{
-                        Intent signal=new Intent("io.github.virgooooox.pushawake.GMS_UPDATED");
-                        signal.setComponent(new android.content.ComponentName("io.github.virgooooox.pushawake","io.github.virgooooox.pushawake.AdaptationReceiver"));
+                        Intent signal=new Intent(AdaptationJobs.UPDATE_ACTION);
+                        signal.setComponent(new android.content.ComponentName(BuildConfig.APPLICATION_ID,"io.github.virgooooox.pushawake.AdaptationReceiver"));
                         // Short system exemption only for the module's own update event. No target-app whitelist.
-                        try{if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S)getPowerExemptionManager(c).addToTemporaryAllowList("io.github.virgooooox.pushawake",1,"PUSHAWAKE_ADAPTATION",30000);}catch(Throwable ignored){}
+                        try{if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S)getPowerExemptionManager(c).addToTemporaryAllowList(BuildConfig.APPLICATION_ID,1,"PUSHAWAKE_ADAPTATION",30000);}catch(Throwable ignored){}
                         c.sendBroadcast(signal);
                         trace("GMS package replacement signaled");
                     }catch(Throwable t){hookFail("GMS update signal",t);}
@@ -1400,6 +1401,13 @@ public class Hooker extends XposedModule {
                                 if (app != null && infoField.get(app) instanceof ApplicationInfo info
                                         && GMS_PACKAGE_NAME.equals(info.packageName)) {
                                     fromGms = true;
+                                    int flags = intent.getFlags();
+                                    var component = intent.getComponent();
+                                    int delivery = Policy.deliveryFlags(policyPrefs(), intent.getAction(),
+                                            info.packageName, info.uid, android.os.Binder.getCallingUid(),
+                                            intent.getPackage(), component == null ? null : component.getPackageName(),
+                                            flags);
+                                    if (delivery != flags) intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
                                 }
                             } catch (Throwable ignored) {
                                 if (traceTarget) trace("CALLER lookup exception=" + ignored.getClass().getSimpleName());

@@ -4,7 +4,7 @@ import java.util.regex.*;
 final class RuntimeStatus {
     static final Set<String> NETWORK=Set.of("gms_network","standby_rule","standby_network");
     static final Set<String> WAKE=Set.of("broadcast_allow","immobulus","autostart","ams");
-    private static final Pattern PREFIX=Pattern.compile("^\\[\\s+(\\d{4}-\\d{2}-\\d{2}T[^ ]+)\\s+\\d+:\\s*(\\d+):\\s*\\d+\\s+[A-Z]/LSPosedFramework\\s*\\]\\s+\\(([^)]+)\\)\\[io\\.github\\.virgooooox\\.pushawake,[^\\]]+\\]\\s+\\[PUSHAWAKE_STATUS\\] build=(\\d+) check=([a-z_]+) state=(mounted|failed|ready|unavailable) detail=([A-Za-z0-9_.:=/-]{1,180})$");
+    private static final Pattern PREFIX=Pattern.compile("^\\[\\s+(\\d{4}-\\d{2}-\\d{2}T[^ ]+)\\s+\\d+:\\s*(\\d+):\\s*\\d+\\s+[A-Z]/LSPosedFramework\\s*\\]\\s+\\(([^)]+)\\)\\["+Pattern.quote(BuildConfig.APPLICATION_ID)+",[^\\]]+\\]\\s+\\[PUSHAWAKE_STATUS\\] build=(\\d+) check=([a-z_]+) state=(mounted|failed|ready|unavailable) detail=([A-Za-z0-9_.:=/-]{1,180})$");
     record Signal(String state,String detail){}
     final Map<String,Signal> signals;
     final String connection;

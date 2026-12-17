@@ -20,7 +20,8 @@ final class ReleaseUpdater {
     static final int NOTICE=73103;
     record Release(String version,String notes,String url,String digest,long size){}
     static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("release_update",Context.MODE_PRIVATE);}
-    static boolean autoCheck(Context c){return prefs(c).getBoolean("check",true);}
+    static final boolean OFFICIAL="io.github.virgooooox.pushawake".equals(BuildConfig.APPLICATION_ID);
+    static boolean autoCheck(Context c){return OFFICIAL && prefs(c).getBoolean("check",true);}
     static boolean autoInstall(Context c){return autoCheck(c)&&prefs(c).getBoolean("install",false);}
     private static HttpsURLConnection connect(String url)throws IOException{
         for(int i=0;i<6;i++){

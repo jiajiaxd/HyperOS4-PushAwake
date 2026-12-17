@@ -29,7 +29,7 @@ final class AboutPage {
         LinearLayout intro=ui.card(body),row=ui.row();
         ImageView icon=new ImageView(a);icon.setImageResource(R.drawable.ic_app);row.addView(icon,new LinearLayout.LayoutParams(ui.dp(52),ui.dp(52)));
         ui.gap(row,12);LinearLayout labels=ui.column();row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        labels.addView(ui.boldText("PushAwake",21,ui.ink));ui.space(labels,4);
+        labels.addView(ui.boldText(a.getString(R.string.app_name),21,ui.ink));ui.space(labels,4);
         labels.addView(ui.text("HyperOS 4 · v"+BuildConfig.VERSION_NAME,13,ui.muted,false));intro.addView(row);ui.space(intro,12);
         intro.addView(ui.text("减少系统冻结与 FCM 消息延迟，让应用及时收到推送通知。需要 Root 和 LSPosed，不提供网络代理，请确保设备能连接 Google 服务。",14,ui.inkSecondary,false));
         LinearLayout compatibility=ui.card(body);
@@ -59,7 +59,12 @@ final class AboutPage {
                 }).show();
         });
         LinearLayout links=ui.card(body);links.addView(ui.boldText("开源项目",17,ui.ink));ui.space(links,8);
-        link(links,"GitHub · VirgoooooX/HyperOS4-PushAwake",ReleaseUpdater.REPO);
+        if (!ReleaseUpdater.OFFICIAL) {
+            updates.setVisibility(View.GONE);
+            link(links,"PushAwake Fork · jiajiaxd","https://github.com/jiajiaxd/HyperOS4-PushAwake");
+            link(links,"强停投递参考 · HyperGreeze","https://github.com/iamqwert/HyperGreeze");
+        }
+        link(links,"上游 · VirgoooooX/HyperOS4-PushAwake",ReleaseUpdater.REPO);
         link(links,"版本更新记录",ReleaseUpdater.REPO+"/releases");
         link(links,"问题反馈",ReleaseUpdater.REPO+"/issues");
         ui.space(links,8);links.addView(ui.text("GPL-3.0 开源许可",12,ui.muted,false));

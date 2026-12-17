@@ -5,7 +5,7 @@ import android.util.Log;
 
 final class AdaptationJobs {
     static final int PERIODIC=73001, ONCE=73002, UPDATE=73004;
-    static final String UPDATE_ACTION="io.github.virgooooox.pushawake.GMS_UPDATED";
+    static final String UPDATE_ACTION=BuildConfig.APPLICATION_ID+".GMS_UPDATED";
     static void schedulePeriodic(Context c){
         try{
             JobScheduler s=c.getSystemService(JobScheduler.class);

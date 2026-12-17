@@ -28,6 +28,7 @@ public final class MainActivity extends Activity {
     private boolean connecting;
     private final ArrayList<App> apps = new ArrayList<>();
     private final Set<String> wake = new HashSet<>(), now = new HashSet<>();
+    private final Set<String> stopped = new HashSet<>();
     private SharedPreferences prefs;
     private NightFreezePolicy night = NightFreezePolicy.NATIVE;
     private boolean nightSaving;
@@ -177,7 +178,7 @@ public final class MainActivity extends Activity {
         header.setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(10));
         overviewPage.addView(header);
 
-        TextView heading = ui.boldText("PushAwake", 23, ui.ink);
+        TextView heading = ui.boldText(getString(R.string.app_name), 23, ui.ink);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView verPill = ui.text("v" + ownVersion(), 11.5f, ui.muted, true);
@@ -261,7 +262,7 @@ public final class MainActivity extends Activity {
         long generation = ++policyGeneration;
         policyWorker.execute(() -> {
             SharedPreferences remote = null;
-            Set<String> w = Set.of(), n = Set.of();
+            Set<String> w = Set.of(), n = Set.of(), stoppedApps = Set.of();
             boolean ok = false;
             String status;
             NightFreezePolicy nf = NightFreezePolicy.NATIVE;
@@ -271,6 +272,8 @@ public final class MainActivity extends Activity {
                 w = new HashSet<>(remote.getStringSet(Policy.WAKE, Set.of(Policy.DEFAULT)));
                 n = new HashSet<>(remote.getStringSet(Policy.NOW, Set.of(Policy.DEFAULT)));
                 n.retainAll(w);
+                stoppedApps = new HashSet<>(remote.getStringSet(Policy.STOPPED, Set.of()));
+                stoppedApps.retainAll(w);
                 try { cloudEnabled = remote.getBoolean(McsPolicy.ENABLED,false); } catch (Throwable ignored) {}
                 try { nf = NightFreezePolicy.parse(remote.getString(NightFreezePolicy.KEY, "system")); } catch (Throwable ignored) {}
                 ok = true;
@@ -284,7 +287,7 @@ public final class MainActivity extends Activity {
                 status = "LSPosed 不可用 · " + t.getClass().getSimpleName();
             }
             SharedPreferences rp = remote;
-            Set<String> savedWake = w, savedNow = n;
+            Set<String> savedWake = w, savedNow = n, savedStopped = stoppedApps;
             boolean valid = ok;
             String msg = status;
             NightFreezePolicy savedNight = nf;
@@ -296,6 +299,7 @@ public final class MainActivity extends Activity {
                 ready = valid;
                 wake.clear(); wake.addAll(savedWake);
                 now.clear(); now.addAll(savedNow);
+                stopped.clear(); stopped.addAll(savedStopped);
                 night = savedNight;
                 mcsCloudEnabled = savedCloudEnabled;
                 connectionText = msg;
@@ -308,7 +312,9 @@ public final class MainActivity extends Activity {
     private boolean save() {
         if (!ready || prefs == null) return false;
         now.retainAll(wake);
+        stopped.retainAll(wake);
         Set<String> w = new HashSet<>(wake), n = new HashSet<>(now);
+        Set<String> stoppedApps = new HashSet<>(stopped);
         SharedPreferences remote = prefs;
         XposedService bound = service;
         long generation = policyGeneration, sequence = ++writeSequence;
@@ -318,6 +324,7 @@ public final class MainActivity extends Activity {
                 success = remote.edit()
                     .putStringSet(Policy.WAKE, w)
                     .putStringSet(Policy.NOW, n)
+                    .putStringSet(Policy.STOPPED, stoppedApps)
                     .putBoolean(Policy.MONITOR, false)
                     .commit();
             } catch (Throwable ignored) {}
@@ -1075,7 +1082,7 @@ public final class MainActivity extends Activity {
 
             icon.setImageDrawable(app.icon == null ? getDrawable(R.drawable.ic_app) : app.icon);
             label.setText(app.label);
-            pkgView.setText(pkg);
+            pkgView.setText(stopped.contains(pkg) ? "强停后接收 · " + pkg : pkg);
             info.setContentDescription(app.label + "，查看应用信息");
             w.setContentDescription(app.label + " FCM 唤醒");
             n.setContentDescription(app.label + " 即时投递");
@@ -1094,6 +1101,8 @@ public final class MainActivity extends Activity {
                 } else {
                     wake.remove(pkg);
                     now.remove(pkg);
+                    stopped.remove(pkg);
+                    pkgView.setText(pkg);
                 }
                 n.setOnCheckedChangeListener(null);
                 n.setChecked(now.contains(pkg), true);
@@ -1360,6 +1369,7 @@ public final class MainActivity extends Activity {
         LinearLayout body = ui.column();
         addHelpBlock(body, "FCM 唤醒", "允许指定应用接收 GMS 广播并按需启动或临时解冻。");
         addHelpBlock(body, "即时投递", "仅对符合条件的普通优先级 FCM 消息绕过延迟队列，不改动消息优先级或载荷。");
+        addHelpBlock(body, "强停后接收", "启用唤醒后，点应用名称单独开启。系统清理和手动强停均受影响。关闭唤醒时也会关闭此选项。");
         addHelpBlock(body, "依赖关系", "即时投递是唤醒的子集。关闭唤醒会同步关闭即时投递；点击应用项可查看并复制完整包名。");
 
         final Dialog[] holder = new Dialog[1];
@@ -1402,6 +1412,30 @@ public final class MainActivity extends Activity {
         pkgBox.setBackground(ui.rounded(ui.surfaceSubtle, 12, 0));
         pkgBox.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         body.addView(pkgBox, new LinearLayout.LayoutParams(-1, -2));
+
+        ui.space(body, 16);
+        LinearLayout option = ui.row();
+        option.addView(ui.boldText("强停后仍接收 FCM", 15, ui.ink), new LinearLayout.LayoutParams(0, -2, 1));
+        UiKit.PillSwitch receive = ui.new PillSwitch(this);
+        receive.setContentDescription(app.label + " 强停后仍接收 FCM");
+        receive.setChecked(stopped.contains(app.pkg), false);
+        receive.setEnabled(ready && wake.contains(app.pkg));
+        option.addView(receive);
+        body.addView(option);
+        ui.space(body, 6);
+        body.addView(ui.text(wake.contains(app.pkg)
+                ? "手机管家清理后，推送仍可唤醒此应用。手动强行停止也受影响。若要保持停止状态，请先关闭此选项。"
+                : "请先在应用列表开启 FCM 唤醒。", 13, ui.muted, false));
+        receive.setOnCheckedChangeListener((v, on) -> {
+            if (!ready || !wake.contains(app.pkg)) {
+                v.setChecked(stopped.contains(app.pkg), false);
+                return;
+            }
+            if (on) stopped.add(app.pkg);
+            else stopped.remove(app.pkg);
+            save();
+            renderApps();
+        });
 
         final Dialog[] holder = new Dialog[1];
         LinearLayout footer = ui.row();

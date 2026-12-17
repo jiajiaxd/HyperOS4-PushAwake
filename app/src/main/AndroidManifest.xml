@@ -17,7 +17,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-                <action android:name="io.github.virgooooox.pushawake.GMS_UPDATED"/>
+                <action android:name="${applicationId}.GMS_UPDATED"/>
             </intent-filter>
         </receiver>
         <activity android:name=".MainActivity" android:exported="true">

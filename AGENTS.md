@@ -3,7 +3,7 @@
 - PushAwake is an independently maintained HyperOS 4 / Android 17 project. Preserve applicable copyright notices, attribution and GPL-3.0.
 - Keep GMS connection protection, per-app HyperOS wake policy, and per-app GMS immediate policy separate.
 - Immediate must be a subset of wake; fail back to original methods when config/version/target/signature is unknown.
-- Never change payload, priority or TTL for the current queue-bypass approach. Respect explicit force-stop. Do not disable Doze permanently or permanently whitelist target apps.
+- Never change payload, priority or TTL for the current queue-bypass approach. Respect force-stop unless the user explicitly opts a wake-enabled package into stopped FCM delivery. Do not disable Doze permanently or permanently whitelist target apps.
 - Only log package, numeric priority, stage, result and timestamp. Do not log payloads, tokens, account identifiers or raw GMS records.
 - Do not retain retired module APKs or rollback source snapshots. Never activate overlapping modules together.
 - Build and verify APK, then validate on real USB-connected phone; distinguish forced-idle tests from natural idle. Restore battery simulation after testing.
@@ -19,5 +19,5 @@
 - FCM tools: tools/fcm-test/. Credentials and experiment data stay local.
 - Do not reintroduce retired WorkSource or legacy observation code or tests. Historical reports and evidence belong together in local-research/; keep required attribution and research evidence. Keep docs/ limited to current maintained project documentation.
 - Never move or delete active experiment data. All research belongs in local-research/; new FCM runs go in local-research/fcm/runs/. Root build/ contains generated reports only. Gradle clean must never erase research.
-- Push only to origin (VirgoooooX/HyperOS4-PushAwake).
+- Push only to the fork origin (jiajiaxd/HyperOS4-PushAwake). Keep VirgoooooX/HyperOS4-PushAwake as a read-only upstream.
 - Release: push a version tag only with explicit maintainer approval; manual workflow defaults to publish=false. Preserve license and attribution. See docs/RELEASING.md.
